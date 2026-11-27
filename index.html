@@ -889,7 +889,7 @@
     document.getElementById('outSur').textContent = (pct > 0 ? '+' : '') + fmt2.format(surTon);
     document.getElementById('finalTon').textContent = fmt2.format(finalTon);
     document.getElementById('dumpChip').textContent = trimPct(truck) + '톤 덤프 ' + fmt1.format(dumps) + '대';
-    document.getElementById('truckNote').textContent = trimPct(truck) + '톤 기준 · 한 대에 ' + trimPct(truck) + 't';
+    document.getElementById('truckNote').textContent = '한 대에 ' + trimPct(truck) + 't';
     document.getElementById('rateChip').textContent = '할증 ' + trimPct(pct) + '%';
     document.getElementById('layerChip').textContent = D[state.layer].label + ' · ' + D[state.layer].value.toFixed(3);
     document.getElementById('baseNote').textContent = pct > 0 ? '(할증 전)' : '(순수 물량)';
