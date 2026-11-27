@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>아스콘 물량 계산기</title>
-<meta name="description" content="연장·폭·두께만 입력하면 표층(2.320)·기층(2.350 t/㎥) 아스콘 소요량을 톤으로 바로 계산합니다.">
+<title>아스콘 계산기 — 물량 · 골재 루베</title>
+<meta name="description" content="연장·폭·두께로 아스콘 소요량(톤)을 계산하고, 물량(t)과 골재 배합비(%)로 골재 소요 루베(㎥)까지 바로 계산합니다.">
 <meta name="theme-color" content="#101418">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -28,6 +28,7 @@
     --field:#f6f8fa;
     --field-focus:#ffffff;
     --danger:#d94a4a;
+    --ok:#1f9d55;
     --shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 28px rgba(16,24,40,.07);
     --ring:0 0 0 3px rgba(245,179,1,.35);
   }
@@ -48,6 +49,7 @@
       --field:#1c222a;
       --field-focus:#222932;
       --danger:#ff6b6b;
+      --ok:#3ddc84;
       --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35);
       --ring:0 0 0 3px rgba(255,192,46,.3);
     }
@@ -68,6 +70,7 @@
     --field:#1c222a;
     --field-focus:#222932;
     --danger:#ff6b6b;
+    --ok:#3ddc84;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35);
     --ring:0 0 0 3px rgba(255,192,46,.3);
   }
@@ -85,7 +88,7 @@
   .wrap{max-width:640px;margin:0 auto;padding:20px 16px 28px}
 
   /* header */
-  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 2px 18px}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 2px 14px}
   .top h1{margin:0;font-size:23px;line-height:1.25;letter-spacing:-.02em;font-weight:800}
   .top p{margin:6px 0 0;font-size:13.5px;color:var(--ink-2);line-height:1.45}
   .icon-btn{
@@ -101,6 +104,21 @@
     :root:not([data-theme="light"]) .i-sun{display:none}
     :root:not([data-theme="light"]) .i-moon{display:block}
   }
+
+  /* mode tabs (물량 / 골재) */
+  .modes{
+    display:grid;grid-template-columns:1fr 1fr;gap:5px;
+    background:var(--card-2);border:1px solid var(--line);border-radius:15px;
+    padding:4px;margin-bottom:14px;
+  }
+  .modes button{
+    appearance:none;border:0;background:transparent;color:var(--ink-2);font-family:inherit;
+    font-size:13.5px;font-weight:800;letter-spacing:-.01em;padding:10px 6px;border-radius:11px;cursor:pointer;
+    transition:background .12s,color .12s;
+  }
+  .modes button:active{transform:scale(.985)}
+  .modes button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.1)}
+  .view[hidden]{display:none}
 
   /* layer tabs */
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -127,9 +145,9 @@
   /* sections */
   .sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 13px 11px;box-shadow:var(--shadow);margin-bottom:10px}
   .sec-head{display:flex;align-items:center;gap:8px;margin-bottom:11px}
-  .num-badge{width:24px;height:24px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:12.5px;font-weight:800;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+  .num-badge{width:24px;height:24px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:12.5px;font-weight:800;display:grid;place-items:center;font-variant-numeric:tabular-nums;flex:none}
   .sec-name{font-size:13px;font-weight:700;color:var(--ink-2)}
-  .del{margin-left:auto;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink-3);font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center}
+  .del{margin-left:auto;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink-3);font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none}
   .del:active{background:var(--card-2)}
   .del[hidden]{display:none}
 
@@ -198,6 +216,18 @@
   .other{display:none;margin-top:10px;padding:9px 10px;border-radius:11px;background:var(--card-2);font-size:12px;font-weight:650;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.45}
   .other.show{display:block}
 
+  .truck{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 9px;border-radius:11px;background:var(--card-2);border:1px solid var(--line)}
+  .truck .lb{padding-left:0;font-size:11.5px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+  .truck-box{position:relative;display:block;flex:0 0 86px}
+  .truck-box input{
+    width:100%;height:36px;border-radius:9px;border:1.5px solid var(--line-2);background:var(--field-focus);
+    color:var(--ink);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;font-family:inherit;
+    padding:0 22px 0 8px;text-align:right;outline:none;
+  }
+  .truck-box input:focus{border-color:var(--accent);box-shadow:var(--ring)}
+  .truck-box > span{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:var(--ink-3);pointer-events:none}
+  .truck .hint{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+
   .actions{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:12px}
   .btn{height:50px;border-radius:14px;border:1.5px solid var(--line-2);background:var(--field);color:var(--ink);font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
   .btn:active{transform:scale(.985)}
@@ -205,6 +235,96 @@
   .btn.done{background:#1f9d55;border-color:#1f9d55;color:#fff}
 
   .note{font-size:11.5px;line-height:1.6;color:var(--ink-3);margin:4px 4px 0}
+
+  /* ---------- 골재 루베 탭 ---------- */
+  .fields2{display:grid;grid-template-columns:1fr 1.15fr;gap:9px;align-items:stretch}
+  .formula{
+    font-size:11.5px;line-height:1.5;color:var(--ink-2);background:var(--card-2);border-radius:12px;
+    padding:9px 11px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  }
+  .formula b{color:var(--ink);font-weight:800}
+  .formula .fv{font-size:13px;font-weight:800;color:var(--ink)}
+
+  .pull{
+    width:100%;height:44px;margin-top:10px;border-radius:12px;border:1.5px dashed var(--line-2);
+    background:transparent;color:var(--ink-2);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  }
+  .pull:active{background:var(--card-2)}
+
+  .mini-btn{
+    appearance:none;border:1.5px solid var(--line-2);background:var(--card);color:var(--ink-2);
+    font-family:inherit;font-size:12px;font-weight:800;border-radius:9px;padding:0 9px;height:32px;
+    cursor:pointer;white-space:nowrap;flex:none;
+  }
+  .mini-btn:active{transform:scale(.97)}
+  .mini-btn[disabled]{opacity:.45;cursor:default}
+  .sec-head .mini-btn{margin-left:auto}
+
+  .prod{border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--field);transition:border-color .12s}
+  .prod.is-active{border-color:var(--accent)}
+  .prod-head{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+  .prod-head .num-badge{width:22px;height:22px;border-radius:7px;font-size:11.5px}
+  .prod-name{
+    flex:1 1 auto;min-width:0;height:40px;border-radius:10px;border:1.5px solid var(--line);
+    background:var(--field-focus);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:700;
+    padding:0 9px;outline:none;
+  }
+  .prod-name::placeholder{color:var(--ink-3);font-weight:600}
+  .prod-name:focus{border-color:var(--accent);box-shadow:var(--ring)}
+  .ton-box{position:relative;flex:0 0 106px;display:block}
+  .ton-box input{
+    width:100%;height:40px;border-radius:10px;border:1.5px solid var(--line-2);background:var(--field-focus);
+    color:var(--ink);font-size:16px;font-weight:800;font-family:inherit;font-variant-numeric:tabular-nums;
+    padding:0 22px 0 8px;outline:none;text-align:right;
+  }
+  .ton-box input::placeholder{color:var(--ink-3)}
+  .ton-box input:focus{border-color:var(--accent);box-shadow:var(--ring)}
+  .ton-box > span{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:var(--ink-3);pointer-events:none}
+
+  .mix-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  @media (min-width:560px){.mix-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+  .mix-f{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .mix-f .m-lb{font-size:10.5px;font-weight:800;color:var(--ink-3);text-align:center;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mix-f .m-box{position:relative;display:block}
+  .mix-f input{
+    width:100%;height:38px;border-radius:9px;border:1.5px solid var(--line);background:var(--field-focus);
+    color:var(--ink);font-size:15px;font-weight:800;font-family:inherit;font-variant-numeric:tabular-nums;
+    text-align:center;padding:0 13px 0 3px;outline:none;
+  }
+  .mix-f input::placeholder{color:var(--ink-3);font-weight:600}
+  .mix-f input:focus{border-color:var(--accent);box-shadow:var(--ring)}
+  .mix-f .m-u{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:9.5px;font-weight:700;color:var(--ink-3);pointer-events:none}
+
+  .prod-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .prod-foot b{color:var(--ink-2)}
+  .prod-foot .ok{color:var(--ok)}
+  .prod-foot .bad{color:var(--danger)}
+  .prod-foot .pv{color:var(--ink);font-size:12.5px;font-weight:800}
+
+  .preset{margin-top:12px;border-top:1px dashed var(--line-2);padding-top:11px}
+  .preset-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 7px}
+  .preset-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center}
+  .preset-row select{
+    height:34px;min-width:0;border-radius:9px;border:1.5px solid var(--line);background:var(--field-focus);
+    color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:700;padding:0 6px;
+  }
+
+  .det{width:100%;border-collapse:collapse;margin-top:2px;font-variant-numeric:tabular-nums}
+  .det th,.det td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:right;font-size:12.5px}
+  .det thead th{font-size:10.5px;font-weight:800;color:var(--ink-3);text-align:right;padding-bottom:6px;white-space:nowrap}
+  .det th:first-child,.det td:first-child{text-align:left;padding-left:0}
+  .det tbody td{font-weight:800;color:var(--ink)}
+  .det tbody th{font-size:12.5px;font-weight:800;color:var(--ink-2);text-align:left;white-space:nowrap}
+  .det tbody tr.dim td,.det tbody tr.dim th{color:var(--ink-3);font-weight:700}
+  .det tfoot th,.det tfoot td{border-bottom:0;border-top:2px solid var(--line-2);font-size:13px;font-weight:800;color:var(--ink)}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
+    background:#11161c;color:#fff;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:11px;
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:40;max-width:88vw;text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:.95;transform:translate(-50%,0)}
 
   /* sticky bar */
   .bar{
@@ -227,6 +347,8 @@
     .top h1{font-size:27px}
     .card,.sec{border-radius:20px}
     .box input{height:58px;font-size:20px}
+    .ton-box{flex-basis:130px}
+    .mix-f input{height:42px;font-size:16px}
   }
   @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -236,8 +358,8 @@
 
   <header class="top">
     <div>
-      <h1>아스콘 물량 계산기</h1>
-      <p>연장 · 폭 · 두께만 넣으면 소요량(톤)이 바로 나옵니다</p>
+      <h1>아스콘 계산기</h1>
+      <p id="subTitle">연장 · 폭 · 두께만 넣으면 소요량(톤)이 바로 나옵니다</p>
     </div>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">
       <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
@@ -245,72 +367,168 @@
     </button>
   </header>
 
-  <div class="tabs" role="tablist" aria-label="층 선택">
-    <button class="tab" type="button" role="tab" data-layer="surface" aria-selected="true">
-      <span class="tab-k"><span class="dot"></span>표층</span>
-      <span class="tab-v">2.320 t/㎥ 고정</span>
-    </button>
-    <button class="tab" type="button" role="tab" data-layer="base" aria-selected="false">
-      <span class="tab-k"><span class="dot"></span>기층</span>
-      <span class="tab-v">2.350 t/㎥ 고정</span>
-    </button>
+  <div class="modes" role="tablist" aria-label="계산 종류">
+    <button class="mode" type="button" role="tab" data-tab="ascon" aria-selected="true">아스콘 물량 계산</button>
+    <button class="mode" type="button" role="tab" data-tab="agg" aria-selected="false">골재 루베 계산</button>
   </div>
 
-  <div id="sections"></div>
+  <!-- ================= 탭 1 · 아스콘 물량 ================= -->
+  <div class="view" id="viewAscon">
 
-  <button class="add" type="button" id="addBtn"><span>＋</span> 구간 추가</button>
+    <div class="tabs" role="tablist" aria-label="층 선택">
+      <button class="tab" type="button" role="tab" data-layer="surface" aria-selected="true">
+        <span class="tab-k"><span class="dot"></span>표층</span>
+        <span class="tab-v">2.320 t/㎥ 고정</span>
+      </button>
+      <button class="tab" type="button" role="tab" data-layer="base" aria-selected="false">
+        <span class="tab-k"><span class="dot"></span>기층</span>
+        <span class="tab-v">2.350 t/㎥ 고정</span>
+      </button>
+    </div>
 
-  <section class="card" aria-labelledby="surchargeTitle">
-    <div class="card-head">
-      <h2 id="surchargeTitle">할증률</h2>
-      <span class="hint" id="surchargeHint">기본 0% = 순수 물량</span>
-    </div>
-    <div class="seg" role="group" aria-label="할증률 선택">
-      <button type="button" data-rate="0" aria-pressed="true">0%</button>
-      <button type="button" data-rate="2" aria-pressed="false">+2%</button>
-      <button type="button" data-rate="3" aria-pressed="false">+3%</button>
-      <button type="button" data-rate="5" aria-pressed="false">+5%</button>
-      <button type="button" data-rate="custom" aria-pressed="false">직접</button>
-    </div>
-    <div class="custom-row" id="customRow" hidden>
-      <input id="customRate" type="text" inputmode="decimal" enterkeyhint="done" placeholder="예: 4" aria-label="직접 입력 할증률">
-      <span>%</span>
-    </div>
-  </section>
+    <div id="sections"></div>
 
-  <section class="card result" id="resultCard" aria-labelledby="resLabel" aria-live="polite">
-    <div class="res-top">
-      <span class="res-label" id="resLabel">최종 소요량</span>
-      <span class="chip" id="layerChip">표층 · 2.320</span>
-    </div>
-    <div class="res-big"><span class="v" id="finalTon">0.00</span><span class="u">t</span></div>
-    <div class="res-meta">
-      <span class="chip" id="dumpChip">25톤 덤프 0.0대</span>
-      <span class="chip" id="rateChip">할증 0%</span>
-    </div>
-    <dl class="rows">
-      <div><dt>면적</dt><dd><b id="outArea">0</b><small>㎡</small></dd></div>
-      <div><dt>부피</dt><dd><b id="outVol">0</b><small>㎥</small></dd></div>
-      <div><dt>기본 소요량 <span class="sub" id="baseNote">(할증 전)</span></dt><dd><b id="outBase">0.00</b><small>t</small></dd></div>
-      <div><dt>할증분</dt><dd><b id="outSur">0.00</b><small>t</small></dd></div>
-    </dl>
-    <div class="other" id="otherRow"></div>
-    <div class="actions">
-      <button class="btn primary" type="button" id="copyBtn">요약 복사</button>
-      <button class="btn" type="button" id="resetBtn">초기화</button>
-    </div>
-  </section>
+    <button class="add" type="button" id="addBtn"><span>＋</span> 구간 추가</button>
 
-  <p class="note">밀도는 표층 2.320 · 기층 2.350 t/㎥ 고정값입니다. 실제 배합표(마샬 시험)의 기준밀도와 다를 수 있으니 발주 전 한 번 더 확인하세요.<br>한 번 열어두면 인터넷 없이도 그대로 쓸 수 있습니다. 폰 홈 화면에 추가해 두면 현장에서 바로 열려요.</p>
+    <section class="card" aria-labelledby="surchargeTitle">
+      <div class="card-head">
+        <h2 id="surchargeTitle">할증률</h2>
+        <span class="hint" id="surchargeHint">기본 0% = 순수 물량</span>
+      </div>
+      <div class="seg" role="group" aria-label="할증률 선택">
+        <button type="button" data-rate="0" aria-pressed="true">0%</button>
+        <button type="button" data-rate="2" aria-pressed="false">+2%</button>
+        <button type="button" data-rate="3" aria-pressed="false">+3%</button>
+        <button type="button" data-rate="5" aria-pressed="false">+5%</button>
+        <button type="button" data-rate="custom" aria-pressed="false">직접</button>
+      </div>
+      <div class="custom-row" id="customRow" hidden>
+        <input id="customRate" type="text" inputmode="decimal" enterkeyhint="done" placeholder="예: 4" aria-label="직접 입력 할증률">
+        <span>%</span>
+      </div>
+    </section>
+
+    <section class="card result" id="resultCard" aria-labelledby="resLabel" aria-live="polite">
+      <div class="res-top">
+        <span class="res-label" id="resLabel">최종 소요량</span>
+        <span class="chip" id="layerChip">표층 · 2.320</span>
+      </div>
+      <div class="res-big"><span class="v" id="finalTon">0.00</span><span class="u">t</span></div>
+      <div class="res-meta">
+        <span class="chip" id="dumpChip">26톤 덤프 0.0대</span>
+        <span class="chip" id="rateChip">할증 0%</span>
+      </div>
+      <div class="truck">
+        <span class="lb">덤프 상차량</span>
+        <span class="truck-box">
+          <input id="truckT" type="text" inputmode="decimal" enterkeyhint="done" value="26" placeholder="26" aria-label="덤프 한 대 상차 톤수">
+          <span>t</span>
+        </span>
+        <span class="hint" id="truckNote">26톤 기준</span>
+      </div>
+      <dl class="rows">
+        <div><dt>면적</dt><dd><b id="outArea">0</b><small>㎡</small></dd></div>
+        <div><dt>부피</dt><dd><b id="outVol">0</b><small>㎥</small></dd></div>
+        <div><dt>기본 소요량 <span class="sub" id="baseNote">(할증 전)</span></dt><dd><b id="outBase">0.00</b><small>t</small></dd></div>
+        <div><dt>할증분</dt><dd><b id="outSur">0.00</b><small>t</small></dd></div>
+      </dl>
+      <div class="other" id="otherRow"></div>
+      <div class="actions">
+        <button class="btn primary" type="button" id="copyBtn">요약 복사</button>
+        <button class="btn" type="button" id="resetBtn">초기화</button>
+      </div>
+    </section>
+
+    <p class="note">밀도는 표층 2.320 · 기층 2.350 t/㎥ 고정값입니다. 실제 배합표(마샬 시험)의 기준밀도와 다를 수 있으니 발주 전 한 번 더 확인하세요.<br>한 번 열어두면 인터넷 없이도 그대로 쓸 수 있습니다. 폰 홈 화면에 추가해 두면 현장에서 바로 열려요.</p>
+  </div>
+
+  <!-- ================= 탭 2 · 골재 루베 ================= -->
+  <div class="view" id="viewAgg" hidden>
+
+    <section class="sec" aria-labelledby="aggSetTitle">
+      <div class="sec-head">
+        <span class="num-badge">1</span><span class="sec-name" id="aggSetTitle">골재 단위비중</span>
+        <span class="hint" style="margin-left:auto">기본 1.50</span>
+      </div>
+      <div class="fields2">
+        <label class="field">
+          <span class="lb">단위비중</span>
+          <span class="box">
+            <input id="unitW" type="text" inputmode="decimal" enterkeyhint="done" value="1.50" placeholder="1.50" aria-label="골재 단위비중(t/㎥)">
+            <span class="unit">t/㎥</span>
+          </span>
+        </label>
+        <div class="formula">
+          <span>톤당 골재 루베 = 물량(t) × 배합비 ÷ 100 ÷ 단위비중</span>
+          <span class="fv" id="perTonVol">1.50 t/㎥ → 0.667 ㎥/t</span>
+        </div>
+      </div>
+      <button class="pull" type="button" id="pullBtn"><span id="pullLabel">물량 결과 가져오기</span></button>
+    </section>
+
+    <section class="sec" aria-labelledby="aggMixTitle">
+      <div class="sec-head">
+        <span class="num-badge">2</span><span class="sec-name" id="aggMixTitle">물량 · 골재 배합비</span>
+        <span class="hint" style="margin-left:auto">빈칸 = 0%</span>
+      </div>
+
+      <div id="aggProducts"></div>
+
+      <button class="add" type="button" id="aggAddBtn" style="margin:6px 0 0"><span>＋</span> 제품 추가</button>
+
+      <div class="preset">
+        <div class="preset-head">
+          <span class="lb">배합비 프리셋</span>
+          <span class="hint" id="presetTarget">제품 1에 적용</span>
+        </div>
+        <div class="preset-row">
+          <select id="presetSel" aria-label="저장된 배합비 프리셋"></select>
+          <button class="mini-btn" type="button" id="presetLoad">불러오기</button>
+          <button class="mini-btn" type="button" id="presetSave">저장</button>
+          <button class="mini-btn" type="button" id="presetDel">삭제</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card result" id="aggResultCard" aria-labelledby="aggResLabel" aria-live="polite">
+      <div class="res-top">
+        <span class="res-label" id="aggResLabel">총 골재 소요량</span>
+        <span class="chip" id="aggChip">단위비중 1.50</span>
+      </div>
+      <div class="res-big"><span class="v" id="aggVol">0.00</span><span class="u">㎥</span></div>
+      <div class="res-meta">
+        <span class="chip" id="aggTonChip">아스콘 0.00 t</span>
+        <span class="chip" id="aggMixChip">배합비 —</span>
+      </div>
+      <table class="det">
+        <thead>
+          <tr><th scope="col">골재</th><th scope="col">소모 ㎥</th><th scope="col">중량 t</th><th scope="col">톤당 ㎥/t</th></tr>
+        </thead>
+        <tbody id="aggDetail"></tbody>
+        <tfoot>
+          <tr><th scope="row">합계</th><td id="aggFVol">0.00</td><td id="aggFTon">0.00</td><td id="aggFPer">—</td></tr>
+        </tfoot>
+      </table>
+      <div class="other" id="aggWarn"></div>
+      <div class="actions">
+        <button class="btn primary" type="button" id="aggCopyBtn">요약 복사</button>
+        <button class="btn" type="button" id="aggResetBtn">초기화</button>
+      </div>
+    </section>
+
+    <p class="note">배합비(%)는 아스콘 물량(t)에 대한 골재 중량 비율입니다. 골재 소요 루베(㎥) = 물량(t) × 배합비 ÷ 100 ÷ 단위비중(t/㎥).<br>단위비중은 자재·현장마다 다르니 실제 시험값(겉보기 비중)으로 바꿔 쓰세요.</p>
+  </div>
 </div>
 
 <div class="bar" id="bar" role="button" tabindex="0" aria-label="계산 결과로 이동">
   <div class="bar-l">
     <span class="bl" id="barLayer">표층</span>
-    <span class="bt" id="barTon">0.00</span><span class="bu">t</span>
+    <span class="bt" id="barVal">0.00</span><span class="bu" id="barUnit">t</span>
   </div>
-  <div class="bar-r">25톤 덤프 <b id="barDump">0.0대</b><br><span id="barArea">0 ㎡</span></div>
+  <div class="bar-r"><span id="barR1">26톤 덤프 <b>0.0대</b></span><br><span id="barR2">0 ㎡</span></div>
 </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -322,28 +540,69 @@
   };
   var STORE_KEY = 'ascon-calc-v1';
   var THEME_KEY = 'ascon-theme';
+  var AGG_KEY = 'ascon-agg-v1';
+  var PRESET_KEY = 'ascon-agg-presets-v1';
+  var TAB_KEY = 'ascon-tab-v1';
+
+  var MIX = [
+    { label: '25mm' },
+    { label: '19mm' },
+    { label: '13mm' },
+    { label: '석분' },
+    { label: 'SMA10' },
+    { label: 'SMA13' },
+    { label: '채움재' }
+  ];
 
   var state = {
+    tab: 'ascon',
     layer: 'surface',
     sections: [{ len: '', w: '', t: '' }],
     rate: 0,
-    custom: ''
+    custom: '',
+    truck: '26',
+    agg: { unitW: '1.50', products: [blankProduct()], active: 0 }
   };
+  var presets = {};
+  var lastAscon = { label: '표층', ton: 0, dumps: 0, area: 0, truck: 26 };
+  var lastAgg = { vol: 0, ton: 0, mix: 0 };
 
   var fmt2 = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var fmt1 = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   var fmt0 = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
+  var fmt3 = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   var sectionsEl = document.getElementById('sections');
   var customRow = document.getElementById('customRow');
   var customRate = document.getElementById('customRate');
+  var truckT = document.getElementById('truckT');
   var themeBtn = document.getElementById('themeBtn');
   var copyBtn = document.getElementById('copyBtn');
+  var aggProductsEl = document.getElementById('aggProducts');
+  var presetSel = document.getElementById('presetSel');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = 0;
+
+  function blankProduct() {
+    return { name: '', ton: '', mix: ['', '', '', '', '', '', ''] };
+  }
 
   /* ---------- helpers ---------- */
   function num(v) {
     var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '').trim());
     return isFinite(n) && n > 0 ? n : 0;
+  }
+  function aggNum(v) {
+    var n = parseFloat(String(v == null ? '' : v).replace(',', '.').trim());
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function unitW() {
+    var n = parseFloat(String(state.agg.unitW).replace(',', '.'));
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function truckVal() {
+    var n = parseFloat(String(state.truck).replace(',', '.'));
+    return isFinite(n) && n > 0 ? n : 26;
   }
   function ratePct() {
     if (state.rate === 'custom') {
@@ -364,8 +623,26 @@
     });
     return { area: area, vol: vol, ton: ton, rows: rows, density: density };
   }
+  function asconFinalTon() {
+    return compute(state.layer).ton * (1 + ratePct() / 100);
+  }
+  function shortNum(n) {
+    return String(Math.round(n * 10) / 10);
+  }
+  function trimPct(p) {
+    return Number.isInteger(p) ? String(p) : String(Math.round(p * 10) / 10);
+  }
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function saveAgg() {
+    try {
+      localStorage.setItem(AGG_KEY, JSON.stringify({
+        unitW: state.agg.unitW,
+        products: state.agg.products,
+        active: state.agg.active
+      }));
+    } catch (e) {}
   }
   function load() {
     try {
@@ -379,6 +656,25 @@
       });
       state.rate = (d.rate === 0 || d.rate === 2 || d.rate === 3 || d.rate === 5 || d.rate === 'custom') ? d.rate : 0;
       state.custom = String(d.custom == null ? '' : d.custom);
+      var tr = parseFloat(String(d.truck == null ? '' : d.truck).replace(',', '.'));
+      state.truck = isFinite(tr) && tr > 0 ? String(tr) : '26';
+    } catch (e) {}
+  }
+  function loadAgg() {
+    try {
+      var raw = localStorage.getItem(AGG_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.products) || !d.products.length) return;
+      var uw = String(d.unitW == null ? '1.50' : d.unitW).trim();
+      state.agg.unitW = uw || '1.50';
+      state.agg.products = d.products.slice(0, 10).map(function (p) {
+        var mix = Array.isArray(p.mix) ? p.mix.slice(0, 7).map(function (v) { return String(v == null ? '' : v); }) : [];
+        while (mix.length < 7) mix.push('');
+        return { name: String(p.name == null ? '' : p.name), ton: String(p.ton == null ? '' : p.ton), mix: mix };
+      });
+      var act = Number(d.active);
+      state.agg.active = isFinite(act) ? Math.min(Math.max(0, act), state.agg.products.length - 1) : 0;
     } catch (e) {}
   }
   function sanitize(el) {
@@ -389,8 +685,14 @@
     if (clean !== v) el.value = clean;
     return clean;
   }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
 
-  /* ---------- render sections ---------- */
+  /* ---------- render sections (아스콘 탭) ---------- */
   function sectionNode(s, idx) {
     var el = document.createElement('div');
     el.className = 'sec';
@@ -463,7 +765,7 @@
     });
   }
 
-  /* ---------- events ---------- */
+  /* ---------- events (아스콘 탭) ---------- */
   sectionsEl.addEventListener('input', function (e) {
     var t = e.target;
     if (!t || !t.dataset || !t.dataset.f) return;
@@ -539,7 +841,21 @@
     recalc();
   });
 
-  /* ---------- calc + paint ---------- */
+  truckT.addEventListener('input', function () {
+    state.truck = sanitize(truckT);
+    save();
+    recalc();
+  });
+  truckT.addEventListener('blur', function () {
+    if (!(truckVal() > 0) || !state.truck) {
+      state.truck = '26';
+      truckT.value = '26';
+      save();
+      recalc();
+    }
+  });
+
+  /* ---------- calc + paint (아스콘 탭) ---------- */
   function recalc() {
     var cur = compute(state.layer);
     var otherKey = state.layer === 'surface' ? 'base' : 'surface';
@@ -547,14 +863,17 @@
     var pct = ratePct();
     var finalTon = cur.ton * (1 + pct / 100);
     var surTon = finalTon - cur.ton;
-    var dumps = finalTon / 25;
+    var truck = truckVal();
+    var dumps = finalTon / truck;
 
     Array.prototype.forEach.call(document.querySelectorAll('.sec'), function (el, i) {
+      if (!el.dataset.idx && el.dataset.idx !== '0') return;
       var r = cur.rows[i] || { a: 0, t: 0 };
       var s = state.sections[i] || {};
       var empty = !num(s.len) && !num(s.w) && !num(s.t);
       var oa = el.querySelector('[data-sec-area]');
       var ot = el.querySelector('[data-sec-ton]');
+      if (!oa || !ot) return;
       if (empty) {
         oa.textContent = '—';
         ot.textContent = '';
@@ -569,7 +888,8 @@
     document.getElementById('outBase').textContent = fmt2.format(cur.ton);
     document.getElementById('outSur').textContent = (pct > 0 ? '+' : '') + fmt2.format(surTon);
     document.getElementById('finalTon').textContent = fmt2.format(finalTon);
-    document.getElementById('dumpChip').textContent = '25톤 덤프 ' + fmt1.format(dumps) + '대';
+    document.getElementById('dumpChip').textContent = trimPct(truck) + '톤 덤프 ' + fmt1.format(dumps) + '대';
+    document.getElementById('truckNote').textContent = trimPct(truck) + '톤 기준 · 한 대에 ' + trimPct(truck) + 't';
     document.getElementById('rateChip').textContent = '할증 ' + trimPct(pct) + '%';
     document.getElementById('layerChip').textContent = D[state.layer].label + ' · ' + D[state.layer].value.toFixed(3);
     document.getElementById('baseNote').textContent = pct > 0 ? '(할증 전)' : '(순수 물량)';
@@ -577,24 +897,499 @@
     var otherRow = document.getElementById('otherRow');
     if (oth.ton > 0) {
       otherRow.classList.add('show');
-      otherRow.textContent = '참고 · 같은 치수 기준 ' + D[otherKey].label + ' ' + fmt2.format(oth.ton) + ' t (25톤 ' + fmt1.format(oth.ton / 25) + '대)';
+      otherRow.textContent = '참고 · 같은 치수 기준 ' + D[otherKey].label + ' ' + fmt2.format(oth.ton) + ' t (' + trimPct(truck) + '톤 ' + fmt1.format(oth.ton / truck) + '대)';
     } else {
       otherRow.classList.remove('show');
       otherRow.textContent = '';
     }
 
-    document.getElementById('barLayer').textContent = D[state.layer].label;
-    document.getElementById('barTon').textContent = fmt2.format(finalTon);
-    document.getElementById('barDump').textContent = fmt1.format(dumps) + '대';
-    document.getElementById('barArea').textContent = fmt0.format(cur.area) + ' ㎡';
+    lastAscon = { label: D[state.layer].label, ton: finalTon, dumps: dumps, area: cur.area, truck: truck };
+    paintBar();
 
     copyBtn.classList.remove('done');
     copyBtn.textContent = '요약 복사';
   }
 
-  function trimPct(p) {
-    return Number.isInteger(p) ? String(p) : String(Math.round(p * 10) / 10);
+  /* ---------- 골재 루베 계산 ---------- */
+  function computeAgg() {
+    var uw = unitW();
+    var rows = state.agg.products.map(function (p) {
+      var ton = aggNum(p.ton);
+      var mixSum = 0;
+      var parts = p.mix.map(function (m) {
+        var r = aggNum(m);
+        mixSum += r;
+        var t = ton * r / 100;
+        return { pct: r, ton: t, vol: uw ? t / uw : 0 };
+      });
+      var aggTon = ton * mixSum / 100;
+      return {
+        name: String(p.name || '').trim(),
+        ton: ton,
+        parts: parts,
+        mixSum: mixSum,
+        aggTon: aggTon,
+        vol: uw ? aggTon / uw : 0
+      };
+    });
+    var total = { ton: 0, aggTon: 0, vol: 0, sums: [] };
+    rows.forEach(function (r) {
+      total.ton += r.ton;
+      total.aggTon += r.aggTon;
+      total.vol += r.vol;
+    });
+    MIX.forEach(function (_, i) {
+      var vol = 0, ton = 0;
+      rows.forEach(function (r) {
+        vol += r.parts[i].vol;
+        ton += r.parts[i].ton;
+      });
+      total.sums.push({ vol: vol, ton: ton });
+    });
+    return { rows: rows, total: total, uw: uw };
   }
+
+  function aggProductNode(p, idx) {
+    var el = document.createElement('div');
+    el.className = 'prod' + (idx === state.agg.active ? ' is-active' : '');
+    el.dataset.idx = String(idx);
+
+    var head = document.createElement('div');
+    head.className = 'prod-head';
+
+    var badge = document.createElement('span');
+    badge.className = 'num-badge';
+    badge.textContent = String(idx + 1);
+    head.appendChild(badge);
+
+    var nameIn = document.createElement('input');
+    nameIn.type = 'text';
+    nameIn.className = 'prod-name';
+    nameIn.placeholder = '제품명 (예: 표층)';
+    nameIn.maxLength = 20;
+    nameIn.autocomplete = 'off';
+    nameIn.value = p.name;
+    nameIn.dataset.f = 'name';
+    nameIn.setAttribute('aria-label', '제품 ' + (idx + 1) + ' 이름');
+    head.appendChild(nameIn);
+
+    var tonBox = document.createElement('span');
+    tonBox.className = 'ton-box';
+    var tonIn = document.createElement('input');
+    tonIn.type = 'text';
+    tonIn.inputMode = 'decimal';
+    tonIn.autocomplete = 'off';
+    tonIn.enterKeyHint = 'next';
+    tonIn.placeholder = '0';
+    tonIn.value = p.ton;
+    tonIn.dataset.f = 'ton';
+    tonIn.setAttribute('aria-label', '제품 ' + (idx + 1) + ' 물량(t)');
+    tonBox.appendChild(tonIn);
+    var tu = document.createElement('span');
+    tu.textContent = 't';
+    tonBox.appendChild(tu);
+    head.appendChild(tonBox);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', '제품 ' + (idx + 1) + ' 삭제');
+    if (state.agg.products.length < 2) del.hidden = true;
+    del.addEventListener('click', function () {
+      if (state.agg.products.length < 2) return;
+      state.agg.products.splice(idx, 1);
+      if (state.agg.active >= state.agg.products.length) state.agg.active = state.agg.products.length - 1;
+      saveAgg();
+      renderAggProducts();
+      paintAgg();
+    });
+    head.appendChild(del);
+
+    el.appendChild(head);
+
+    var grid = document.createElement('div');
+    grid.className = 'mix-grid';
+    MIX.forEach(function (m, j) {
+      var f = document.createElement('label');
+      f.className = 'mix-f';
+      var lb = document.createElement('span');
+      lb.className = 'm-lb';
+      lb.textContent = m.label;
+      var box = document.createElement('span');
+      box.className = 'm-box';
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'decimal';
+      inp.autocomplete = 'off';
+      inp.enterKeyHint = 'next';
+      inp.placeholder = '0';
+      inp.value = p.mix[j] || '';
+      inp.dataset.f = 'mix';
+      inp.dataset.i = String(j);
+      inp.setAttribute('aria-label', m.label + ' 배합비(%)');
+      box.appendChild(inp);
+      var u = document.createElement('span');
+      u.className = 'm-u';
+      u.textContent = '%';
+      box.appendChild(u);
+      f.appendChild(lb);
+      f.appendChild(box);
+      grid.appendChild(f);
+    });
+    el.appendChild(grid);
+
+    var foot = document.createElement('div');
+    foot.className = 'prod-foot';
+    foot.innerHTML = '<span data-sum>배합비 합계 0%</span><span class="pv" data-vol>0.00 ㎥</span>';
+    el.appendChild(foot);
+
+    return el;
+  }
+
+  function renderAggProducts() {
+    aggProductsEl.textContent = '';
+    state.agg.products.forEach(function (p, i) {
+      aggProductsEl.appendChild(aggProductNode(p, i));
+    });
+    updatePresetTarget();
+  }
+
+  function updatePresetTarget() {
+    var idx = state.agg.active;
+    var p = state.agg.products[idx];
+    var nm = p && String(p.name || '').trim();
+    document.getElementById('presetTarget').textContent = '제품 ' + (idx + 1) + (nm ? ' · ' + nm : '') + '에 적용';
+  }
+
+  function setActive(idx) {
+    if (state.agg.active === idx) return;
+    state.agg.active = idx;
+    Array.prototype.forEach.call(aggProductsEl.querySelectorAll('.prod'), function (el, i) {
+      el.classList.toggle('is-active', i === idx);
+    });
+    updatePresetTarget();
+    saveAgg();
+  }
+
+  aggProductsEl.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || !t.dataset.f) return;
+    var prod = t.closest('.prod');
+    if (!prod) return;
+    var idx = Number(prod.dataset.idx);
+    var p = state.agg.products[idx];
+    if (!p) return;
+    if (t.dataset.f === 'name') {
+      p.name = t.value.slice(0, 20);
+    } else if (t.dataset.f === 'ton') {
+      p.ton = sanitize(t);
+    } else if (t.dataset.f === 'mix') {
+      p.mix[Number(t.dataset.i)] = sanitize(t);
+    }
+    saveAgg();
+    paintAgg();
+    if (t.dataset.f === 'name') updatePresetTarget();
+  });
+
+  aggProductsEl.addEventListener('focusin', function (e) {
+    var prod = e.target && e.target.closest ? e.target.closest('.prod') : null;
+    if (!prod) return;
+    setActive(Number(prod.dataset.idx));
+  });
+
+  aggProductsEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var inputs = Array.prototype.slice.call(aggProductsEl.querySelectorAll('input'));
+    var i = inputs.indexOf(e.target);
+    if (i >= 0 && inputs[i + 1]) inputs[i + 1].focus();
+  });
+
+  document.getElementById('aggAddBtn').addEventListener('click', function () {
+    if (state.agg.products.length >= 10) {
+      toast('제품은 최대 10개까지 추가됩니다');
+      return;
+    }
+    state.agg.products.push(blankProduct());
+    state.agg.active = state.agg.products.length - 1;
+    saveAgg();
+    renderAggProducts();
+    paintAgg();
+    var prods = aggProductsEl.querySelectorAll('.prod');
+    var lastProd = prods[prods.length - 1];
+    if (lastProd) {
+      var first = lastProd.querySelector('input');
+      if (first) first.focus();
+      lastProd.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
+  document.getElementById('unitW').addEventListener('input', function (e) {
+    state.agg.unitW = sanitize(e.target);
+    saveAgg();
+    paintAgg();
+  });
+
+  /* ---------- 프리셋 ---------- */
+  function loadPresets() {
+    try {
+      var raw = localStorage.getItem(PRESET_KEY);
+      var d = raw ? JSON.parse(raw) : null;
+      if (d && typeof d === 'object' && !Array.isArray(d)) presets = d;
+    } catch (e) { presets = {}; }
+  }
+  function savePresets() {
+    try { localStorage.setItem(PRESET_KEY, JSON.stringify(presets)); } catch (e) {}
+  }
+  function renderPresets() {
+    presetSel.textContent = '';
+    var names = Object.keys(presets).sort();
+    var opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = names.length ? '— 프리셋 선택 —' : '저장된 프리셋 없음';
+    presetSel.appendChild(opt0);
+    names.forEach(function (nm) {
+      var o = document.createElement('option');
+      o.value = nm;
+      o.textContent = nm;
+      presetSel.appendChild(o);
+    });
+    document.getElementById('presetDel').disabled = !names.length;
+    document.getElementById('presetLoad').disabled = !names.length;
+  }
+
+  document.getElementById('presetSave').addEventListener('click', function () {
+    var p = state.agg.products[state.agg.active] || state.agg.products[0];
+    if (!p) return;
+    var sum = 0;
+    var mix = p.mix.map(function (v) {
+      var x = aggNum(v);
+      sum += x;
+      return shortNum(x);
+    });
+    if (sum <= 0) {
+      toast('배합비를 먼저 입력하세요');
+      return;
+    }
+    var def = String(p.name || '').trim() || ('내 배합 ' + (Object.keys(presets).length + 1));
+    var name = window.prompt('프리셋 이름 (예: 표층 기본)', def);
+    if (name == null) return;
+    name = name.trim().slice(0, 30);
+    if (!name) return;
+    if (presets[name] && !window.confirm('"' + name + '" 프리셋을 덮어쓸까요?')) return;
+    presets[name] = mix;
+    savePresets();
+    renderPresets();
+    presetSel.value = name;
+    toast('프리셋 "' + name + '" 저장됨');
+  });
+
+  document.getElementById('presetLoad').addEventListener('click', function () {
+    var nm = presetSel.value;
+    if (!nm || !presets[nm]) {
+      toast('불러올 프리셋을 고르세요');
+      return;
+    }
+    var idx = state.agg.active;
+    var p = state.agg.products[idx];
+    if (!p) return;
+    var mix = presets[nm].slice(0, 7).map(function (v) { return String(v); });
+    while (mix.length < 7) mix.push('');
+    p.mix = mix;
+    var prodEl = aggProductsEl.querySelector('.prod[data-idx="' + idx + '"]');
+    if (prodEl) {
+      Array.prototype.forEach.call(prodEl.querySelectorAll('input[data-f="mix"]'), function (inp, j) {
+        inp.value = p.mix[j] || '';
+      });
+    }
+    saveAgg();
+    paintAgg();
+    toast('"' + nm + '" 배합비를 제품 ' + (idx + 1) + '에 적용');
+  });
+
+  document.getElementById('presetDel').addEventListener('click', function () {
+    var nm = presetSel.value;
+    if (!nm || !presets[nm]) {
+      toast('삭제할 프리셋을 고르세요');
+      return;
+    }
+    if (!window.confirm('"' + nm + '" 프리셋을 삭제할까요?')) return;
+    delete presets[nm];
+    savePresets();
+    renderPresets();
+    toast('프리셋 "' + nm + '" 삭제됨');
+  });
+
+  /* ---------- 물량 가져오기 ---------- */
+  document.getElementById('pullBtn').addEventListener('click', function () {
+    var ton = asconFinalTon();
+    if (!(ton > 0)) {
+      toast('먼저 "아스콘 물량 계산" 탭에서 물량을 계산하세요');
+      return;
+    }
+    var idx = state.agg.active;
+    var p = state.agg.products[idx];
+    if (!p) return;
+    var val = String(Math.round(ton * 100) / 100);
+    p.ton = val;
+    var prodEl = aggProductsEl.querySelector('.prod[data-idx="' + idx + '"]');
+    if (prodEl) {
+      var inp = prodEl.querySelector('input[data-f="ton"]');
+      if (inp) inp.value = val;
+    }
+    saveAgg();
+    paintAgg();
+    toast('물량 ' + fmt2.format(ton) + ' t을 제품 ' + (idx + 1) + '에 넣었습니다');
+  });
+
+  /* ---------- paint (골재 탭) ---------- */
+  function paintAgg() {
+    var c = computeAgg();
+    var products = state.agg.products;
+
+    Array.prototype.forEach.call(aggProductsEl.querySelectorAll('.prod'), function (el, i) {
+      var r = c.rows[i];
+      if (!r) return;
+      var sumEl = el.querySelector('[data-sum]');
+      var volEl = el.querySelector('[data-vol]');
+      var started = r.ton > 0 || r.mixSum > 0;
+      var diff = Math.round((r.mixSum - 100) * 10) / 10;
+      var base = '배합비 합계 ' + shortNum(r.mixSum) + '%';
+      if (!started) {
+        sumEl.className = '';
+        sumEl.textContent = '배합비 합계 0%';
+      } else if (Math.abs(diff) < 0.05) {
+        sumEl.className = 'ok';
+        sumEl.textContent = base + ' ✓';
+      } else {
+        sumEl.className = 'bad';
+        sumEl.textContent = base + ' (' + (diff > 0 ? '+' : '−') + shortNum(Math.abs(diff)) + '%p)';
+      }
+      volEl.textContent = fmt2.format(r.vol) + ' ㎥';
+    });
+
+    var t = c.total;
+    var mixPct = t.ton > 0 ? t.aggTon / t.ton * 100 : 0;
+    lastAgg = { vol: t.vol, ton: t.ton, mix: mixPct };
+
+    document.getElementById('aggVol').textContent = fmt2.format(t.vol);
+    document.getElementById('aggTonChip').textContent = '아스콘 ' + fmt2.format(t.ton) + ' t';
+    document.getElementById('aggMixChip').textContent = t.ton > 0 ? '배합비 합계 ' + trimPct(Math.round(mixPct * 10) / 10) + '%' : '배합비 —';
+    document.getElementById('aggChip').textContent = c.uw ? '단위비중 ' + c.uw.toFixed(2) : '단위비중 —';
+    document.getElementById('perTonVol').textContent = c.uw
+      ? c.uw.toFixed(2) + ' t/㎥ → ' + fmt3.format(1 / c.uw) + ' ㎥/t'
+      : '단위비중을 입력하세요';
+
+    var tb = document.getElementById('aggDetail');
+    tb.textContent = '';
+    MIX.forEach(function (m, i) {
+      var s = t.sums[i];
+      var tr = document.createElement('tr');
+      if (s.vol <= 0) tr.className = 'dim';
+      var th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = m.label;
+      var d1 = document.createElement('td');
+      d1.textContent = fmt2.format(s.vol);
+      var d2 = document.createElement('td');
+      d2.textContent = fmt2.format(s.ton);
+      var d3 = document.createElement('td');
+      d3.textContent = fmt3.format(t.ton > 0 ? s.vol / t.ton : 0);
+      tr.appendChild(th);
+      tr.appendChild(d1);
+      tr.appendChild(d2);
+      tr.appendChild(d3);
+      tb.appendChild(tr);
+    });
+
+    document.getElementById('aggFVol').textContent = fmt2.format(t.vol);
+    document.getElementById('aggFTon').textContent = fmt2.format(t.aggTon);
+    document.getElementById('aggFPer').textContent = t.ton > 0 ? fmt3.format(t.vol / t.ton) : '—';
+
+    var warn = document.getElementById('aggWarn');
+    var msgs = [];
+    if (!c.uw) {
+      msgs.push('단위비중을 0보다 큰 숫자로 입력하세요. (기본 1.50 t/㎥)');
+    }
+    if (t.ton > 0 && mixPct <= 0) {
+      msgs.push('골재 배합비(%)를 입력하세요.');
+    }
+    c.rows.forEach(function (r, i) {
+      if (r.ton <= 0) return;
+      if (Math.abs(r.mixSum - 100) >= 0.05) {
+        var nm = r.name || ('제품 ' + (i + 1));
+        msgs.push(nm + ' 배합비 합계가 ' + shortNum(r.mixSum) + '% 입니다. (100% 기준)');
+      }
+    });
+    var badNames = c.rows.filter(function (r) { return r.ton > 0; }).length;
+    if (msgs.length) {
+      warn.classList.add('show');
+      warn.textContent = msgs.join('\n');
+    } else {
+      warn.classList.remove('show');
+      warn.textContent = '';
+      if (badNames > 1) {
+        warn.classList.add('show');
+        warn.textContent = '제품 ' + badNames + '개 합산 기준입니다.';
+      }
+    }
+
+    var pull = document.getElementById('pullLabel');
+    var curTon = asconFinalTon();
+    pull.textContent = curTon > 0 ? '물량 결과 가져오기 · ' + fmt2.format(curTon) + ' t' : '물량 결과 가져오기';
+
+    var aggCopy = document.getElementById('aggCopyBtn');
+    aggCopy.classList.remove('done');
+    aggCopy.textContent = '요약 복사';
+
+    paintBar();
+  }
+
+  /* ---------- sticky bar ---------- */
+  function paintBar() {
+    var bl = document.getElementById('barLayer');
+    var bv = document.getElementById('barVal');
+    var bu = document.getElementById('barUnit');
+    var r1 = document.getElementById('barR1');
+    var r2 = document.getElementById('barR2');
+    if (state.tab === 'agg') {
+      bl.textContent = '골재';
+      bv.textContent = fmt2.format(lastAgg.vol);
+      bu.textContent = '㎥';
+      r1.innerHTML = '아스콘 <b>' + fmt2.format(lastAgg.ton) + ' t</b>';
+      r2.textContent = lastAgg.ton > 0 ? '배합비 합계 ' + trimPct(Math.round(lastAgg.mix * 10) / 10) + '%' : '물량·배합비를 입력하세요';
+    } else {
+      bl.textContent = lastAscon.label;
+      bv.textContent = fmt2.format(lastAscon.ton);
+      bu.textContent = 't';
+      r1.innerHTML = trimPct(lastAscon.truck) + '톤 덤프 <b>' + fmt1.format(lastAscon.dumps) + '대</b>';
+      r2.textContent = fmt0.format(lastAscon.area) + ' ㎡';
+    }
+  }
+
+  /* ---------- tab 전환 ---------- */
+  function setTab(t) {
+    state.tab = t === 'agg' ? 'agg' : 'ascon';
+    try { localStorage.setItem(TAB_KEY, state.tab); } catch (e) {}
+    document.getElementById('viewAscon').hidden = state.tab !== 'ascon';
+    document.getElementById('viewAgg').hidden = state.tab !== 'agg';
+    Array.prototype.forEach.call(document.querySelectorAll('.mode'), function (b) {
+      b.setAttribute('aria-selected', b.dataset.tab === state.tab ? 'true' : 'false');
+    });
+    document.getElementById('subTitle').textContent = state.tab === 'agg'
+      ? '물량(t)과 배합비(%)로 골재 소요 루베(㎥)를 계산합니다'
+      : '연장 · 폭 · 두께만 넣으면 소요량(톤)이 바로 나옵니다';
+    paintBar();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.mode'), function (b) {
+    b.addEventListener('click', function () {
+      setTab(b.dataset.tab);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (state.tab === 'agg') paintAgg();
+    });
+  });
 
   /* ---------- copy ---------- */
   function summaryText() {
@@ -602,6 +1397,7 @@
     var pct = ratePct();
     var finalTon = cur.ton * (1 + pct / 100);
     var surTon = finalTon - cur.ton;
+    var truck = truckVal();
     var lines = [];
     lines.push('[아스콘 물량] ' + D[state.layer].label + ' · ' + D[state.layer].value.toFixed(3) + ' t/㎥');
 
@@ -614,7 +1410,28 @@
     });
     lines.push('합계 면적 ' + fmt0.format(cur.area) + '㎡ · 부피 ' + fmt0.format(cur.vol) + '㎥');
     lines.push('기본 ' + fmt2.format(cur.ton) + 't → 할증 ' + trimPct(pct) + '%(' + fmt2.format(surTon) + 't) = ' + fmt2.format(finalTon) + 't');
-    lines.push('25톤 덤프 ' + fmt1.format(finalTon / 25) + '대');
+    lines.push(trimPct(truck) + '톤 덤프 ' + fmt1.format(finalTon / truck) + '대');
+    return lines.join('\n');
+  }
+
+  function aggSummaryText() {
+    var c = computeAgg();
+    var t = c.total;
+    var lines = [];
+    lines.push('[골재 소요량] 단위비중 ' + (c.uw ? c.uw.toFixed(2) : '-') + ' t/㎥');
+    var n = 0;
+    c.rows.forEach(function (r, i) {
+      if (r.ton <= 0 && r.mixSum <= 0) return;
+      n += 1;
+      lines.push(n + ') ' + (r.name ? r.name + ' ' : '') + fmt2.format(r.ton) + 't → 골재 ' + fmt2.format(r.vol) + '㎥ (배합비 합계 ' + shortNum(r.mixSum) + '%)');
+      lines.push('   ' + MIX.map(function (m, j) { return m.label + ' ' + shortNum(r.parts[j].pct); }).join(' · '));
+    });
+    lines.push('합계 아스콘 ' + fmt2.format(t.ton) + 't · 골재 ' + fmt2.format(t.vol) + '㎥ (톤당 ' + fmt3.format(t.ton > 0 ? t.vol / t.ton : 0) + '㎥/t)');
+    MIX.forEach(function (m, i) {
+      var s = t.sums[i];
+      if (s.vol <= 0) return;
+      lines.push('· ' + m.label + ' ' + fmt2.format(s.vol) + '㎥ / ' + fmt2.format(s.ton) + 't');
+    });
     return lines.join('\n');
   }
 
@@ -639,21 +1456,24 @@
     return ok;
   }
 
-  copyBtn.addEventListener('click', function () {
-    copyText(summaryText()).then(function (ok) {
-      if (ok) {
-        copyBtn.classList.add('done');
-        copyBtn.textContent = '복사됨 ✓';
-        setTimeout(function () {
-          copyBtn.classList.remove('done');
-          copyBtn.textContent = '요약 복사';
-        }, 1800);
-      } else {
-        copyBtn.textContent = '복사 실패';
-        setTimeout(function () { copyBtn.textContent = '요약 복사'; }, 1800);
-      }
+  function wireCopy(btn, getText) {
+    btn.addEventListener('click', function () {
+      copyText(getText()).then(function (ok) {
+        if (ok) {
+          btn.classList.add('done');
+          btn.textContent = '복사됨 ✓';
+          setTimeout(function () {
+            btn.classList.remove('done');
+            btn.textContent = '요약 복사';
+          }, 1800);
+        } else {
+          btn.textContent = '복사 실패';
+          setTimeout(function () { btn.textContent = '요약 복사'; }, 1800);
+        }
+      });
     });
-  });
+  }
+  wireCopy(copyBtn, summaryText);
 
   /* ---------- reset ---------- */
   document.getElementById('resetBtn').addEventListener('click', function () {
@@ -661,7 +1481,9 @@
     state.sections = [{ len: '', w: '', t: '' }];
     state.rate = 0;
     state.custom = '';
+    state.truck = '26';
     customRate.value = '';
+    truckT.value = '26';
     save();
     renderSections();
     syncRate();
@@ -669,10 +1491,20 @@
     recalc();
   });
 
+  document.getElementById('aggResetBtn').addEventListener('click', function () {
+    if (!window.confirm('골재 탭 입력값을 모두 지울까요? (저장한 프리셋은 그대로 남습니다)')) return;
+    state.agg = { unitW: '1.50', products: [blankProduct()], active: 0 };
+    document.getElementById('unitW').value = '1.50';
+    saveAgg();
+    renderAggProducts();
+    paintAgg();
+  });
+
   /* ---------- bar scroll ---------- */
   var bar = document.getElementById('bar');
   function goResult() {
-    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var el = document.getElementById(state.tab === 'agg' ? 'aggResultCard' : 'resultCard');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   bar.addEventListener('click', goResult);
   bar.addEventListener('keydown', function (e) {
@@ -698,20 +1530,37 @@
   try {
     var th = localStorage.getItem(THEME_KEY);
     if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th;
+    var tb = localStorage.getItem(TAB_KEY);
+    if (tb === 'agg') state.tab = 'agg';
   } catch (e) {}
 
   load();
+  loadAgg();
+  loadPresets();
+
   renderSections();
+  renderAggProducts();
+  renderPresets();
+  document.getElementById('unitW').value = state.agg.unitW;
   syncTabs();
   syncRate();
+  truckT.value = state.truck || '26';
   recalc();
+  paintAgg();
+  setTab(state.tab);
+
+  wireCopy(document.getElementById('aggCopyBtn'), aggSummaryText);
 
   window.__ascon = {
     compute: compute,
+    computeAgg: computeAgg,
     state: state,
     ratePct: ratePct,
     summary: summaryText,
-    recalc: recalc
+    aggSummary: aggSummaryText,
+    setTab: setTab,
+    recalc: recalc,
+    paintAgg: paintAgg
   };
 })();
 </script>
