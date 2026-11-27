@@ -1,0 +1,20 @@
+{
+  "name": "아스콘 물량 계산기",
+  "short_name": "아스콘 계산",
+  "description": "연장·폭·두께만 입력하면 표층(2.320)·기층(2.350 t/㎥) 아스콘 소요량을 톤으로 계산합니다.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef1f5",
+  "theme_color": "#101418",
+  "lang": "ko",
+  "dir": "ltr",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

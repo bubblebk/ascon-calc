@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아스콘 물량 계산기</title>
+<meta name="description" content="연장·폭·두께만 입력하면 표층(2.320)·기층(2.350 t/㎥) 아스콘 소요량을 톤으로 바로 계산합니다.">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="아스콘 계산">
+<style>
+  :root{
+    --bg:#eef1f5;
+    --bg-grad:#e7ebf1;
+    --card:#ffffff;
+    --card-2:#f6f8fa;
+    --ink:#11161c;
+    --ink-2:#5a6472;
+    --ink-3:#8b95a3;
+    --line:#e2e7ee;
+    --line-2:#cfd6e0;
+    --accent:#f5b301;
+    --accent-ink:#241a00;
+    --accent-soft:#fff4d6;
+    --field:#f6f8fa;
+    --field-focus:#ffffff;
+    --danger:#d94a4a;
+    --shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 28px rgba(16,24,40,.07);
+    --ring:0 0 0 3px rgba(245,179,1,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0c0f13;
+      --bg-grad:#0a0d10;
+      --card:#161b21;
+      --card-2:#1c222a;
+      --ink:#eef1f5;
+      --ink-2:#a3adba;
+      --ink-3:#77828f;
+      --line:#252c35;
+      --line-2:#333c47;
+      --accent:#ffc02e;
+      --accent-ink:#1a1200;
+      --accent-soft:#33270a;
+      --field:#1c222a;
+      --field-focus:#222932;
+      --danger:#ff6b6b;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35);
+      --ring:0 0 0 3px rgba(255,192,46,.3);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0c0f13;
+    --bg-grad:#0a0d10;
+    --card:#161b21;
+    --card-2:#1c222a;
+    --ink:#eef1f5;
+    --ink-2:#a3adba;
+    --ink-3:#77828f;
+    --line:#252c35;
+    --line-2:#333c47;
+    --accent:#ffc02e;
+    --accent-ink:#1a1200;
+    --accent-soft:#33270a;
+    --field:#1c222a;
+    --field-focus:#222932;
+    --danger:#ff6b6b;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35);
+    --ring:0 0 0 3px rgba(255,192,46,.3);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(180deg,var(--bg),var(--bg-grad)) fixed;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(86px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 28px}
+
+  /* header */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 2px 18px}
+  .top h1{margin:0;font-size:23px;line-height:1.25;letter-spacing:-.02em;font-weight:800}
+  .top p{margin:6px 0 0;font-size:13.5px;color:var(--ink-2);line-height:1.45}
+  .icon-btn{
+    flex:none;width:42px;height:42px;border-radius:13px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;
+  }
+  .icon-btn:active{transform:scale(.96)}
+  .icon-btn svg{width:20px;height:20px}
+  .i-moon{display:none}
+  :root[data-theme="dark"] .i-sun{display:none}
+  :root[data-theme="dark"] .i-moon{display:block}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .i-sun{display:none}
+    :root:not([data-theme="light"]) .i-moon{display:block}
+  }
+
+  /* layer tabs */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .tab{
+    appearance:none;border:1.5px solid var(--line-2);background:var(--card);color:var(--ink);
+    border-radius:16px;padding:12px 10px 11px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;
+    cursor:pointer;text-align:left;transition:border-color .15s,background .15s,transform .08s;
+  }
+  .tab:active{transform:scale(.985)}
+  .tab .tab-k{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .tab .tab-v{font-size:12.5px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .tab[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .tab[aria-selected="true"] .tab-k{color:var(--ink)}
+  .tab[aria-selected="true"] .tab-v{color:var(--ink-2)}
+  .tab .dot{width:7px;height:7px;border-radius:50%;background:var(--line-2);display:inline-block;margin-right:6px;vertical-align:1px}
+  .tab[aria-selected="true"] .dot{background:var(--accent)}
+
+  /* card */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+  .card-head h2{margin:0;font-size:14px;font-weight:800;letter-spacing:-.01em}
+  .hint{font-size:11.5px;color:var(--ink-3);font-weight:600}
+
+  /* sections */
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 13px 11px;box-shadow:var(--shadow);margin-bottom:10px}
+  .sec-head{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+  .num-badge{width:24px;height:24px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:12.5px;font-weight:800;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+  .sec-name{font-size:13px;font-weight:700;color:var(--ink-2)}
+  .del{margin-left:auto;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink-3);font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center}
+  .del:active{background:var(--card-2)}
+  .del[hidden]{display:none}
+
+  .fields{display:grid;grid-template-columns:1.08fr 1.08fr 1fr;gap:8px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .lb{font-size:12px;font-weight:700;color:var(--ink-2);padding-left:2px}
+  .box{position:relative;display:block}
+  .box input{
+    width:100%;height:54px;border-radius:13px;border:1.5px solid var(--line);background:var(--field);
+    color:var(--ink);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;
+    padding:0 30px 0 11px;outline:none;transition:border-color .12s,background .12s,box-shadow .12s;
+    font-family:inherit;
+  }
+  .box input::placeholder{color:var(--ink-3);font-weight:600}
+  .box input:focus{border-color:var(--accent);background:var(--field-focus);box-shadow:var(--ring)}
+  .unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11.5px;font-weight:700;color:var(--ink-3);pointer-events:none}
+
+  .sec-out{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:11px;background:var(--card-2);font-variant-numeric:tabular-nums}
+  .sec-out .o-k{font-size:11.5px;font-weight:700;color:var(--ink-3)}
+  .sec-out .o-a{font-size:13px;font-weight:700;color:var(--ink-2);margin-left:auto}
+  .sec-out .o-t{font-size:15px;font-weight:800;color:var(--ink);min-width:74px;text-align:right}
+
+  .add{
+    width:100%;height:50px;border-radius:15px;border:1.5px dashed var(--line-2);background:transparent;
+    color:var(--ink-2);font-size:14px;font-weight:800;cursor:pointer;margin:2px 0 16px;font-family:inherit;
+  }
+  .add:active{background:var(--card-2)}
+  .add span{color:var(--accent);font-weight:900}
+
+  /* surcharge */
+  .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .seg button{
+    height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink-2);
+    font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;font-variant-numeric:tabular-nums;
+    transition:border-color .12s,background .12s,color .12s;
+  }
+  .seg button:active{transform:scale(.97)}
+  .seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+  .custom-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .custom-row[hidden]{display:none}
+  .custom-row input{
+    flex:1;height:48px;border-radius:12px;border:1.5px solid var(--accent);background:var(--field-focus);
+    color:var(--ink);font-size:17px;font-weight:700;padding:0 12px;outline:none;font-family:inherit;
+    font-variant-numeric:tabular-nums;
+  }
+  .custom-row span{font-size:14px;font-weight:700;color:var(--ink-2)}
+
+  /* result */
+  .result{padding:16px 15px 14px;border-color:var(--line-2)}
+  .res-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .res-label{font-size:12.5px;font-weight:800;color:var(--ink-2);letter-spacing:.01em}
+  .chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .res-big{display:flex;align-items:baseline;gap:6px;margin:6px 0 8px}
+  .res-big .v{font-size:clamp(38px,13vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .res-big .u{font-size:19px;font-weight:800;color:var(--ink-2)}
+  .res-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+
+  .rows{margin:0;border-top:1px solid var(--line);padding-top:4px}
+  .rows > div{display:flex;align-items:center;justify-content:space-between;padding:8px 1px;border-bottom:1px solid var(--line)}
+  .rows > div:last-child{border-bottom:0}
+  .rows dt{font-size:12.5px;font-weight:650;color:var(--ink-2)}
+  .rows dd{margin:0;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .rows dd small{font-size:11.5px;font-weight:700;color:var(--ink-3);margin-left:2px}
+  .rows dd .sub{font-size:11.5px;color:var(--ink-3);font-weight:700}
+
+  .other{display:none;margin-top:10px;padding:9px 10px;border-radius:11px;background:var(--card-2);font-size:12px;font-weight:650;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.45}
+  .other.show{display:block}
+
+  .actions{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:12px}
+  .btn{height:50px;border-radius:14px;border:1.5px solid var(--line-2);background:var(--field);color:var(--ink);font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.done{background:#1f9d55;border-color:#1f9d55;color:#fff}
+
+  .note{font-size:11.5px;line-height:1.6;color:var(--ink-3);margin:4px 4px 0}
+
+  /* sticky bar */
+  .bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--card) 88%,transparent);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);cursor:pointer;
+  }
+  .bar-l{display:flex;align-items:baseline;gap:7px;min-width:0}
+  .bar-l .bl{font-size:12px;font-weight:800;color:var(--ink-2);background:var(--accent-soft);border-radius:7px;padding:3px 7px}
+  .bar-l .bt{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .bar-l .bu{font-size:13px;font-weight:800;color:var(--ink-2)}
+  .bar-r{text-align:right;font-size:11.5px;font-weight:700;color:var(--ink-2);line-height:1.35;font-variant-numeric:tabular-nums}
+  .bar-r b{color:var(--ink);font-size:13px}
+
+  @media (min-width:700px){
+    .wrap{padding:34px 20px 40px}
+    .top h1{font-size:27px}
+    .card,.sec{border-radius:20px}
+    .box input{height:58px;font-size:20px}
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>아스콘 물량 계산기</h1>
+      <p>연장 · 폭 · 두께만 넣으면 소요량(톤)이 바로 나옵니다</p>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 테마 바꾸기">
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+    </button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="층 선택">
+    <button class="tab" type="button" role="tab" data-layer="surface" aria-selected="true">
+      <span class="tab-k"><span class="dot"></span>표층</span>
+      <span class="tab-v">2.320 t/㎥ 고정</span>
+    </button>
+    <button class="tab" type="button" role="tab" data-layer="base" aria-selected="false">
+      <span class="tab-k"><span class="dot"></span>기층</span>
+      <span class="tab-v">2.350 t/㎥ 고정</span>
+    </button>
+  </div>
+
+  <div id="sections"></div>
+
+  <button class="add" type="button" id="addBtn"><span>＋</span> 구간 추가</button>
+
+  <section class="card" aria-labelledby="surchargeTitle">
+    <div class="card-head">
+      <h2 id="surchargeTitle">할증률</h2>
+      <span class="hint" id="surchargeHint">기본 0% = 순수 물량</span>
+    </div>
+    <div class="seg" role="group" aria-label="할증률 선택">
+      <button type="button" data-rate="0" aria-pressed="true">0%</button>
+      <button type="button" data-rate="2" aria-pressed="false">+2%</button>
+      <button type="button" data-rate="3" aria-pressed="false">+3%</button>
+      <button type="button" data-rate="5" aria-pressed="false">+5%</button>
+      <button type="button" data-rate="custom" aria-pressed="false">직접</button>
+    </div>
+    <div class="custom-row" id="customRow" hidden>
+      <input id="customRate" type="text" inputmode="decimal" enterkeyhint="done" placeholder="예: 4" aria-label="직접 입력 할증률">
+      <span>%</span>
+    </div>
+  </section>
+
+  <section class="card result" id="resultCard" aria-labelledby="resLabel" aria-live="polite">
+    <div class="res-top">
+      <span class="res-label" id="resLabel">최종 소요량</span>
+      <span class="chip" id="layerChip">표층 · 2.320</span>
+    </div>
+    <div class="res-big"><span class="v" id="finalTon">0.00</span><span class="u">t</span></div>
+    <div class="res-meta">
+      <span class="chip" id="dumpChip">25톤 덤프 0.0대</span>
+      <span class="chip" id="rateChip">할증 0%</span>
+    </div>
+    <dl class="rows">
+      <div><dt>면적</dt><dd><b id="outArea">0</b><small>㎡</small></dd></div>
+      <div><dt>부피</dt><dd><b id="outVol">0</b><small>㎥</small></dd></div>
+      <div><dt>기본 소요량 <span class="sub" id="baseNote">(할증 전)</span></dt><dd><b id="outBase">0.00</b><small>t</small></dd></div>
+      <div><dt>할증분</dt><dd><b id="outSur">0.00</b><small>t</small></dd></div>
+    </dl>
+    <div class="other" id="otherRow"></div>
+    <div class="actions">
+      <button class="btn primary" type="button" id="copyBtn">요약 복사</button>
+      <button class="btn" type="button" id="resetBtn">초기화</button>
+    </div>
+  </section>
+
+  <p class="note">밀도는 표층 2.320 · 기층 2.350 t/㎥ 고정값입니다. 실제 배합표(마샬 시험)의 기준밀도와 다를 수 있으니 발주 전 한 번 더 확인하세요.<br>한 번 열어두면 인터넷 없이도 그대로 쓸 수 있습니다. 폰 홈 화면에 추가해 두면 현장에서 바로 열려요.</p>
+</div>
+
+<div class="bar" id="bar" role="button" tabindex="0" aria-label="계산 결과로 이동">
+  <div class="bar-l">
+    <span class="bl" id="barLayer">표층</span>
+    <span class="bt" id="barTon">0.00</span><span class="bu">t</span>
+  </div>
+  <div class="bar-r">25톤 덤프 <b id="barDump">0.0대</b><br><span id="barArea">0 ㎡</span></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var D = {
+    surface: { label: '표층', value: 2.320 },
+    base: { label: '기층', value: 2.350 }
+  };
+  var STORE_KEY = 'ascon-calc-v1';
+  var THEME_KEY = 'ascon-theme';
+
+  var state = {
+    layer: 'surface',
+    sections: [{ len: '', w: '', t: '' }],
+    rate: 0,
+    custom: ''
+  };
+
+  var fmt2 = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var fmt1 = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var fmt0 = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
+
+  var sectionsEl = document.getElementById('sections');
+  var customRow = document.getElementById('customRow');
+  var customRate = document.getElementById('customRate');
+  var themeBtn = document.getElementById('themeBtn');
+  var copyBtn = document.getElementById('copyBtn');
+
+  /* ---------- helpers ---------- */
+  function num(v) {
+    var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '').trim());
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function ratePct() {
+    if (state.rate === 'custom') {
+      var c = parseFloat(String(state.custom).replace(/[^\d.]/g, ''));
+      return isFinite(c) && c > 0 ? Math.min(c, 100) : 0;
+    }
+    return Number(state.rate) || 0;
+  }
+  function compute(layerKey) {
+    var density = D[layerKey].value;
+    var area = 0, vol = 0, ton = 0;
+    var rows = state.sections.map(function (s) {
+      var a = num(s.len) * num(s.w);
+      var v = a * num(s.t) / 100;
+      var t = v * density;
+      area += a; vol += v; ton += t;
+      return { a: a, v: v, t: t };
+    });
+    return { area: area, vol: vol, ton: ton, rows: rows, density: density };
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.sections) || !d.sections.length) return;
+      state.layer = d.layer === 'base' ? 'base' : 'surface';
+      state.sections = d.sections.slice(0, 20).map(function (s) {
+        return { len: String(s.len == null ? '' : s.len), w: String(s.w == null ? '' : s.w), t: String(s.t == null ? '' : s.t) };
+      });
+      state.rate = (d.rate === 0 || d.rate === 2 || d.rate === 3 || d.rate === 5 || d.rate === 'custom') ? d.rate : 0;
+      state.custom = String(d.custom == null ? '' : d.custom);
+    } catch (e) {}
+  }
+  function sanitize(el) {
+    var v = el.value;
+    var clean = v.replace(/[^\d.]/g, '');
+    var i = clean.indexOf('.');
+    if (i >= 0) clean = clean.slice(0, i + 1) + clean.slice(i + 1).replace(/\./g, '');
+    if (clean !== v) el.value = clean;
+    return clean;
+  }
+
+  /* ---------- render sections ---------- */
+  function sectionNode(s, idx) {
+    var el = document.createElement('div');
+    el.className = 'sec';
+    el.dataset.idx = String(idx);
+
+    var head = document.createElement('div');
+    head.className = 'sec-head';
+    head.innerHTML = '<span class="num-badge">' + (idx + 1) + '</span><span class="sec-name">구간 ' + (idx + 1) + '</span>';
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.setAttribute('aria-label', '구간 ' + (idx + 1) + ' 삭제');
+    del.textContent = '✕';
+    if (state.sections.length < 2) del.hidden = true;
+    del.addEventListener('click', function () {
+      if (state.sections.length < 2) return;
+      state.sections.splice(idx, 1);
+      save(); renderSections(); recalc();
+    });
+    head.appendChild(del);
+
+    var fields = document.createElement('div');
+    fields.className = 'fields';
+    fields.appendChild(fieldEl('연장', 'len', 'm', s.len, idx));
+    fields.appendChild(fieldEl('폭', 'w', 'm', s.w, idx));
+    fields.appendChild(fieldEl('두께', 't', 'cm', s.t, idx));
+
+    var out = document.createElement('div');
+    out.className = 'sec-out';
+    out.innerHTML = '<span class="o-k">면적·소요량</span><span class="o-a" data-sec-area>—</span><span class="o-t" data-sec-ton></span>';
+
+    el.appendChild(head);
+    el.appendChild(fields);
+    el.appendChild(out);
+    return el;
+  }
+
+  function fieldEl(label, key, unit, value, idx) {
+    var wrap = document.createElement('label');
+    wrap.className = 'field';
+    var lb = document.createElement('span');
+    lb.className = 'lb';
+    lb.textContent = label;
+    var box = document.createElement('span');
+    box.className = 'box';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.enterKeyHint = 'next';
+    input.placeholder = '0';
+    input.value = value || '';
+    input.dataset.f = key;
+    input.setAttribute('aria-label', label);
+    var u = document.createElement('span');
+    u.className = 'unit';
+    u.textContent = unit;
+    box.appendChild(input);
+    box.appendChild(u);
+    wrap.appendChild(lb);
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  function renderSections() {
+    sectionsEl.textContent = '';
+    state.sections.forEach(function (s, i) {
+      sectionsEl.appendChild(sectionNode(s, i));
+    });
+  }
+
+  /* ---------- events ---------- */
+  sectionsEl.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || !t.dataset.f) return;
+    var sec = t.closest('.sec');
+    if (!sec) return;
+    var idx = Number(sec.dataset.idx);
+    var val = sanitize(t);
+    if (state.sections[idx]) {
+      state.sections[idx][t.dataset.f] = val;
+      save();
+      recalc();
+    }
+  });
+
+  sectionsEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var inputs = Array.prototype.slice.call(document.querySelectorAll('.sec input'));
+    var i = inputs.indexOf(e.target);
+    if (i >= 0 && inputs[i + 1]) inputs[i + 1].focus();
+  });
+
+  document.getElementById('addBtn').addEventListener('click', function () {
+    if (state.sections.length >= 20) return;
+    state.sections.push({ len: '', w: '', t: '' });
+    save();
+    renderSections();
+    recalc();
+    var inputs = document.querySelectorAll('.sec input');
+    var last = inputs[inputs.length - 3];
+    if (last) last.focus();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (tab) {
+    tab.addEventListener('click', function () {
+      state.layer = tab.dataset.layer === 'base' ? 'base' : 'surface';
+      save();
+      syncTabs();
+      recalc();
+    });
+  });
+
+  function syncTabs() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (tab) {
+      var on = tab.dataset.layer === state.layer;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.addEventListener('click', function () {
+      var r = b.dataset.rate;
+      state.rate = (r === 'custom') ? 'custom' : Number(r);
+      customRow.hidden = state.rate !== 'custom';
+      save();
+      syncRate();
+      if (state.rate === 'custom') customRate.focus();
+      recalc();
+    });
+  });
+
+  function syncRate() {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.rate) === String(state.rate) ? 'true' : 'false');
+    });
+    customRow.hidden = state.rate !== 'custom';
+    customRate.value = state.custom;
+  }
+
+  customRate.addEventListener('input', function () {
+    state.custom = sanitize(customRate);
+    save();
+    recalc();
+  });
+
+  /* ---------- calc + paint ---------- */
+  function recalc() {
+    var cur = compute(state.layer);
+    var otherKey = state.layer === 'surface' ? 'base' : 'surface';
+    var oth = compute(otherKey);
+    var pct = ratePct();
+    var finalTon = cur.ton * (1 + pct / 100);
+    var surTon = finalTon - cur.ton;
+    var dumps = finalTon / 25;
+
+    Array.prototype.forEach.call(document.querySelectorAll('.sec'), function (el, i) {
+      var r = cur.rows[i] || { a: 0, t: 0 };
+      var s = state.sections[i] || {};
+      var empty = !num(s.len) && !num(s.w) && !num(s.t);
+      var oa = el.querySelector('[data-sec-area]');
+      var ot = el.querySelector('[data-sec-ton]');
+      if (empty) {
+        oa.textContent = '—';
+        ot.textContent = '';
+      } else {
+        oa.textContent = fmt0.format(r.a) + ' ㎡';
+        ot.textContent = fmt2.format(r.t) + ' t';
+      }
+    });
+
+    document.getElementById('outArea').textContent = fmt0.format(cur.area);
+    document.getElementById('outVol').textContent = fmt0.format(cur.vol);
+    document.getElementById('outBase').textContent = fmt2.format(cur.ton);
+    document.getElementById('outSur').textContent = (pct > 0 ? '+' : '') + fmt2.format(surTon);
+    document.getElementById('finalTon').textContent = fmt2.format(finalTon);
+    document.getElementById('dumpChip').textContent = '25톤 덤프 ' + fmt1.format(dumps) + '대';
+    document.getElementById('rateChip').textContent = '할증 ' + trimPct(pct) + '%';
+    document.getElementById('layerChip').textContent = D[state.layer].label + ' · ' + D[state.layer].value.toFixed(3);
+    document.getElementById('baseNote').textContent = pct > 0 ? '(할증 전)' : '(순수 물량)';
+
+    var otherRow = document.getElementById('otherRow');
+    if (oth.ton > 0) {
+      otherRow.classList.add('show');
+      otherRow.textContent = '참고 · 같은 치수 기준 ' + D[otherKey].label + ' ' + fmt2.format(oth.ton) + ' t (25톤 ' + fmt1.format(oth.ton / 25) + '대)';
+    } else {
+      otherRow.classList.remove('show');
+      otherRow.textContent = '';
+    }
+
+    document.getElementById('barLayer').textContent = D[state.layer].label;
+    document.getElementById('barTon').textContent = fmt2.format(finalTon);
+    document.getElementById('barDump').textContent = fmt1.format(dumps) + '대';
+    document.getElementById('barArea').textContent = fmt0.format(cur.area) + ' ㎡';
+
+    copyBtn.classList.remove('done');
+    copyBtn.textContent = '요약 복사';
+  }
+
+  function trimPct(p) {
+    return Number.isInteger(p) ? String(p) : String(Math.round(p * 10) / 10);
+  }
+
+  /* ---------- copy ---------- */
+  function summaryText() {
+    var cur = compute(state.layer);
+    var pct = ratePct();
+    var finalTon = cur.ton * (1 + pct / 100);
+    var surTon = finalTon - cur.ton;
+    var lines = [];
+    lines.push('[아스콘 물량] ' + D[state.layer].label + ' · ' + D[state.layer].value.toFixed(3) + ' t/㎥');
+
+    var n = 0;
+    state.sections.forEach(function (s, i) {
+      if (!num(s.len) && !num(s.w) && !num(s.t)) return;
+      var r = cur.rows[i];
+      n += 1;
+      lines.push(n + ') 연장 ' + fmt0.format(num(s.len)) + 'm × 폭 ' + fmt0.format(num(s.w)) + 'm × 두께 ' + fmt0.format(num(s.t)) + 'cm → ' + fmt0.format(r.a) + '㎡ / ' + fmt2.format(r.t) + 't');
+    });
+    lines.push('합계 면적 ' + fmt0.format(cur.area) + '㎡ · 부피 ' + fmt0.format(cur.vol) + '㎥');
+    lines.push('기본 ' + fmt2.format(cur.ton) + 't → 할증 ' + trimPct(pct) + '%(' + fmt2.format(surTon) + 't) = ' + fmt2.format(finalTon) + 't');
+    lines.push('25톤 덤프 ' + fmt1.format(finalTon / 25) + '대');
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  copyBtn.addEventListener('click', function () {
+    copyText(summaryText()).then(function (ok) {
+      if (ok) {
+        copyBtn.classList.add('done');
+        copyBtn.textContent = '복사됨 ✓';
+        setTimeout(function () {
+          copyBtn.classList.remove('done');
+          copyBtn.textContent = '요약 복사';
+        }, 1800);
+      } else {
+        copyBtn.textContent = '복사 실패';
+        setTimeout(function () { copyBtn.textContent = '요약 복사'; }, 1800);
+      }
+    });
+  });
+
+  /* ---------- reset ---------- */
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    if (!window.confirm('입력한 값을 모두 지울까요?')) return;
+    state.sections = [{ len: '', w: '', t: '' }];
+    state.rate = 0;
+    state.custom = '';
+    customRate.value = '';
+    save();
+    renderSections();
+    syncRate();
+    syncTabs();
+    recalc();
+  });
+
+  /* ---------- bar scroll ---------- */
+  var bar = document.getElementById('bar');
+  function goResult() {
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  bar.addEventListener('click', goResult);
+  bar.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goResult(); }
+  });
+
+  /* ---------- theme ---------- */
+  function systemDark() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function applyTheme(t) {
+    if (t === 'dark' || t === 'light') {
+      document.documentElement.dataset.theme = t;
+      try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    }
+  }
+  themeBtn.addEventListener('click', function () {
+    var isDark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && systemDark());
+    applyTheme(isDark ? 'light' : 'dark');
+  });
+
+  /* ---------- init ---------- */
+  try {
+    var th = localStorage.getItem(THEME_KEY);
+    if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th;
+  } catch (e) {}
+
+  load();
+  renderSections();
+  syncTabs();
+  syncRate();
+  recalc();
+
+  window.__ascon = {
+    compute: compute,
+    state: state,
+    ratePct: ratePct,
+    summary: summaryText,
+    recalc: recalc
+  };
+})();
+</script>
+<script>
+  // 오프라인 캐시: https(또는 localhost)에서만 등록, 실패해도 계산기 자체는 그대로 동작
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var ok = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!ok) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    });
+  })();
+</script>
+</body>
+</html>

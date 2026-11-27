@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="아스콘 물량 계산기">
+  <rect width="512" height="512" rx="112" fill="#ffc02e"/>
+  <path d="M296 118v62h-52c-9 0-14 5-14 15v37h66v58h-66v92c0 10 5 15 14 15h30v54h-48c-46 0-70-24-70-70V290h-40v-58h40v-46c0-46 25-68 72-68h68z" fill="#101418"/>
+  <rect x="330" y="330" width="56" height="56" rx="14" fill="#101418"/>
+</svg>
