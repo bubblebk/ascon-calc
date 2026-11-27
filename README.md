@@ -49,7 +49,7 @@
 
 ## 오프라인
 
-`sw.js` 서비스 워커가 앱 셸(index.html, manifest, 아이콘)을 캐시합니다. 캐시 이름은 `ascon-calc-v2`.
+`sw.js` 서비스 워커가 앱 셸(index.html, manifest, 아이콘)을 캐시합니다. 캐시 이름은 `ascon-calc-v3`.
 https 로 한 번 접속한 뒤에는 인터넷이 끊겨도 그대로 열립니다.
 폰 브라우저에서 **홈 화면에 추가**하면 앱처럼 실행됩니다.
 

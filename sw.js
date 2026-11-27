@@ -1,5 +1,5 @@
 /* 아스콘 계산기 — 오프라인 캐시 (앱 셸 전체를 미리 저장) */
-const CACHE = 'ascon-calc-v2';
+const CACHE = 'ascon-calc-v3';
 const ASSETS = [
   './',
   './index.html',
